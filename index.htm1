@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#08111f">
+<title>Vantrex Network — Mine the Future</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at top,#142b48,#08111f 60%);color:#f4f7fb;font:16px system-ui;min-height:100vh}
+header{padding:20px;display:flex;justify-content:space-between;border-bottom:1px solid #263950}
+.brand{font-weight:900;letter-spacing:1px}.brand b,.gold{color:#f4c45e}
+.pill{border:1px solid #6d5728;color:#f4c45e;border-radius:30px;padding:7px 12px;font-size:12px}
+main{max-width:1050px;margin:auto;padding:28px 20px}
+.eyebrow{color:#55b9ff;letter-spacing:2px;font-size:12px;font-weight:bold}
+h1{font-size:clamp(30px,5vw,46px);margin:8px 0}
+p,.label{color:#9eb0c8;line-height:1.6}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:15px;margin:25px 0}
+.card{background:#101d30;border:1px solid #263950;border-radius:18px;padding:22px}
+.value{font-size:32px;font-weight:800;margin:8px 0}.unit{font-size:14px;color:#f4c45e}
+.split{display:grid;grid-template-columns:1.2fr .8fr;gap:15px}
+.btn{padding:14px 20px;border:0;border-radius:12px;background:linear-gradient(100deg,#f4c45e,#ffe29a);font-size:16px;font-weight:800;cursor:pointer}
+.btn:disabled{opacity:.5}.track{height:8px;background:#263950;border-radius:20px;margin:15px 0;overflow:hidden}
+.track span{display:block;height:100%;background:linear-gradient(90deg,#55b9ff,#f4c45e);width:0}
+.row{display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid #263950;color:#9eb0c8}
+.row strong{color:white}.notice{margin-top:20px;padding:14px;border-left:3px solid #f4c45e;background:#1b2635;border-radius:0 8px 8px 0;font-size:13px;line-height:1.6}
+@media(max-width:680px){.grid,.split{grid-template-columns:1fr}.value{font-size:28px}}
+</style>
+</head>
+<body>
+<header><div class="brand">VANTREX <b>NETWORK</b></div><span class="pill">TEST VTX · DEMO</span></header>
+<main>
+<div class="eyebrow">MINE THE FUTURE</div>
+<h1>Your VTX dashboard</h1>
+<p>A mobile-friendly preview of the Vantrex rewards experience.</p>
+<div class="grid">
+<div class="card"><div class="label">Demo balance</div><div class="value" id="balance">0.00 <span class="unit">VTX</span></div><div class="label">Browser-only test credits</div></div>
+<div class="card"><div class="label">Today's demo earnings</div><div class="value" id="today">0.00 <span class="unit">VTX</span></div><div class="label">Maximum 150 VTX/day</div></div>
+<div class="card"><div class="label">Sessions today</div><div class="value" id="sessions">0 <span class="unit">/ 4</span></div><div class="label">37.5 VTX per session</div></div>
+</div>
+<div class="split">
+<div class="card">
+<div class="eyebrow">MINING SESSION</div><h2 id="status">Ready to start</h2>
+<p id="detail">Start a demo session for 37.5 test VTX. One session every six hours.</p>
+<div class="track"><span id="progress"></span></div>
+<button class="btn" id="mine">Start demo mining</button><p id="timer" class="label"></p>
+</div>
+<div class="card"><div class="eyebrow">MINING RULES</div>
+<div class="row"><span>Reward/session</span><strong>37.5 VTX</strong></div>
+<div class="row"><span>Cooldown</span><strong>6 hours</strong></div>
+<div class="row"><span>Daily limit</span><strong>150 VTX</strong></div>
+<div class="row"><span>Withdrawals</span><strong>Unavailable</strong></div>
+</div>
+</div>
+<div class="notice"><strong>Prototype notice:</strong> This is a front-end demo. Data is stored locally and can be changed or reset; it is not real cryptocurrency. No blockchain, secure accounts, server-verified rewards, or withdrawals are connected. Never send funds or share wallet secrets.</div>
+</main>
+<script>
+const KEY='vantrex-demo-v1',REWARD=37.5,COOLDOWN=21600000;
+let data;
+try{data=JSON.parse(localStorage.getItem(KEY))}catch{}
+if(!data)data={balance:0,day:'',today:0,sessions:0,last:0};
+const el=id=>document.getElementById(id);
+const dayKey=()=>new Date().toISOString().slice(0,10);
+const format=ms=>{let s=Math.ceil(ms/1000);return Math.floor(s/3600)+'h '+Math.floor(s%3600/60)+'m '+s%60+'s'};
+function render(){
+ if(data.day!==dayKey()){data.day=dayKey();data.today=0;data.sessions=0}
+ el('balance').innerHTML=data.balance.toFixed(2)+' <span class="unit">VTX</span>';
+ el('today').innerHTML=data.today.toFixed(2)+' <span class="unit">VTX</span>';
+ el('sessions').innerHTML=data.sessions+' <span class="unit">/ 4</span>';
+ const left=Math.max(0,data.last+COOLDOWN-Date.now());
+ el('mine').disabled=data.sessions>=4||left>0;
+ el('status').textContent=data.sessions>=4?'Daily limit reached':left?'Cooling down':'Ready to start';
+ el('detail').textContent=data.sessions>=4?'You completed today’s four demo sessions.':left?'Next demo session in '+format(left)+'.':'Start a demo session for 37.5 test VTX.';
+ el('timer').textContent=left?'Time remaining: '+format(left):'';
+ el('progress').style.width=(data.sessions/4*100)+'%';
+}
+el('mine').onclick=()=>{
+ if(data.sessions>=4||Date.now()<data.last+COOLDOWN)return;
+ data.balance+=REWARD;data.today+=REWARD;data.sessions++;data.last=Date.now();
+ localStorage.setItem(KEY,JSON.stringify(data));render();
+};
+render();setInterval(render,1000);
+</script>
+</body>
+  </html>
